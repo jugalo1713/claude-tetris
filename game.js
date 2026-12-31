@@ -39,6 +39,8 @@ const overlay = document.getElementById('overlay');
 const overlayTitle = document.getElementById('overlay-title');
 const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
+const themeToggle = document.getElementById('theme-toggle');
+const themeText = document.getElementById('theme-text');
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
 
@@ -168,8 +170,26 @@ function drawBlock(context, x, y, colorIndex, size, alpha) {
   context.globalAlpha = 1;
 }
 
+// Colores dependientes del tema (se leen de CSS solo al cambiar de tema)
+let gridColor = '#22222e';
+let ghostAlpha = 0.2;
+
+function applyTheme(theme) {
+  const root = document.documentElement;
+  if (theme === 'light') root.setAttribute('data-theme', 'light');
+  else root.removeAttribute('data-theme');
+  const isLight = theme === 'light';
+  const style = getComputedStyle(root);
+  gridColor = style.getPropertyValue('--grid').trim() || gridColor;
+  ghostAlpha = parseFloat(style.getPropertyValue('--ghost-alpha')) || ghostAlpha;
+  themeToggle.setAttribute('aria-checked', String(isLight));
+  themeText.textContent = isLight ? 'Claro' : 'Oscuro';
+  // En pausa o Game Over el bucle está detenido: repintar manualmente
+  if (current) draw();
+}
+
 function drawGrid() {
-  ctx.strokeStyle = '#22222e';
+  ctx.strokeStyle = gridColor;
   ctx.lineWidth = 0.5;
   for (let c = 1; c < COLS; c++) {
     ctx.beginPath();
@@ -199,7 +219,7 @@ function draw() {
   for (let r = 0; r < current.shape.length; r++)
     for (let c = 0; c < current.shape[r].length; c++)
       if (current.shape[r][c])
-        drawBlock(ctx, current.x + c, gy + r, current.shape[r][c], BLOCK, 0.2);
+        drawBlock(ctx, current.x + c, gy + r, current.shape[r][c], BLOCK, ghostAlpha);
 
   // current piece
   for (let r = 0; r < current.shape.length; r++)
@@ -301,4 +321,12 @@ document.addEventListener('keydown', e => {
 
 restartBtn.addEventListener('click', init);
 
+themeToggle.addEventListener('click', () => {
+  const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+  applyTheme(isLight ? 'dark' : 'light');
+  // Evita que Space/Enter vuelvan a activar el switch mientras se juega
+  themeToggle.blur();
+});
+
 init();
+applyTheme('dark'); // modo oscuro por defecto
